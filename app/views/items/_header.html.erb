@@ -1,0 +1,325 @@
+<% active = ->(path) { current_page?(path) ? "is-active" : "" } %>
+
+<%# Icon font for the menu and tab bar icons. Loaded here so the header works on its own. %>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background: #D4AF37;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+  }
+
+  .app-header-bar {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .5rem 1rem;
+  }
+
+  .app-brand {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-right: auto;
+    color: #1a1a1a;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .app-brand:hover { color: #1a1a1a; }
+  .app-brand img { width: 42px; height: 42px; object-fit: cover; }
+
+  .app-menu-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .08);
+    color: #1a1a1a;
+    font-size: 1.5rem;
+  }
+  .app-menu-toggle .icon-close { display: none; }
+  .app-menu-toggle[aria-expanded="true"] .icon-open { display: none; }
+  .app-menu-toggle[aria-expanded="true"] .icon-close { display: block; }
+
+  /* Mobile menu panel */
+  .app-menu {
+    display: none;
+    padding: .5rem 1rem 1rem;
+    border-top: 1px solid rgba(0, 0, 0, .08);
+  }
+  .app-menu.is-open { display: block; }
+
+  .app-search { display: flex; gap: .5rem; margin-bottom: .75rem; }
+  .app-search input { flex: 1; min-width: 0; border-radius: 10px; }
+  .app-search button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    border-radius: 10px;
+  }
+
+  .app-nav { list-style: none; margin: 0; padding: 0; }
+  .app-nav form { margin: 0; }
+
+  .app-nav a,
+  .app-nav button {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: 100%;
+    min-height: 48px;
+    padding: .65rem .6rem;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: #1a1a1a;
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+  }
+  .app-nav a:hover,
+  .app-nav button:hover { background: rgba(0, 0, 0, .06); }
+  .app-nav a.is-active { background: rgba(255, 255, 255, .45); font-weight: 700; }
+  .app-nav i { width: 1.4rem; font-size: 1.2rem; text-align: center; }
+
+  .app-nav-divider { margin: .5rem 0; border-top: 1px solid rgba(0, 0, 0, .1); }
+
+  /* Desktop: everything in one row */
+  @media (min-width: 992px) {
+    .app-header { display: flex; align-items: center; padding-right: 1.5rem; }
+    .app-header-bar { padding: .5rem 1.5rem; }
+    .app-menu-toggle { display: none; }
+
+    .app-menu {
+      display: flex !important;
+      flex: 1;
+      align-items: center;
+      gap: 1rem;
+      padding: 0;
+      border: none;
+    }
+    .app-nav { display: flex; flex-wrap: wrap; gap: .15rem; order: 1; }
+    .app-nav a,
+    .app-nav button { width: auto; min-height: 40px; padding: .45rem .7rem; }
+    .app-nav i { display: none; }
+    .app-nav-divider { display: none; }
+    .app-search { order: 2; width: 260px; margin: 0 0 0 auto; }
+  }
+
+  /* Bottom tab bar (phones only) */
+  .app-tabbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1030;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid #eee;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, .06);
+  }
+
+  .app-tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .1rem;
+    min-height: 48px;
+    color: #777;
+    font-size: .72rem;
+    text-decoration: none;
+  }
+  .app-tab i { font-size: 1.35rem; }
+  .app-tab.is-active { color: #8a6d1d; font-weight: 600; }
+
+  .app-tab-scan i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-top: -24px;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    background: #D4AF37;
+    color: #1a1a1a;
+    font-size: 1.6rem;
+    box-shadow: 0 4px 12px rgba(212, 175, 55, .5);
+  }
+
+  /* Keep page content from hiding behind the tab bar */
+  body:has(.app-tabbar) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+
+  @media (min-width: 992px) {
+    .app-tabbar { display: none; }
+    body:has(.app-tabbar) { padding-bottom: 0; }
+  }
+</style>
+
+<header class="app-header">
+  <div class="app-header-bar">
+    <%= link_to root_path, class: "app-brand" do %>
+      <%= image_tag "Aracnotech Items (1).png", alt: "", class: "rounded-circle" %>
+      <span>Aracnotech Items</span>
+    <% end %>
+
+    <button type="button" class="app-menu-toggle" data-app-menu-toggle
+            aria-controls="app-menu" aria-expanded="false" aria-label="Open menu">
+      <svg class="icon-open" width="26" height="26" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+      <svg class="icon-close" width="24" height="24" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="app-menu" class="app-menu">
+    <form class="app-search" action="/search" method="get" role="search">
+      <input class="form-control" name="q" type="search"
+             placeholder="Search items…" aria-label="Search" value="<%= params[:q] %>">
+      <button class="btn btn-dark" type="submit" aria-label="Search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="M20 20l-3.5-3.5"/>
+        </svg>
+      </button>
+    </form>
+
+    <ul class="app-nav">
+      <% if user_signed_in? %>
+        <li>
+          <%= link_to root_path, class: active.(root_path) do %>
+            <i class="bi bi-house" aria-hidden="true"></i> Home
+          <% end %>
+        </li>
+        <li>
+          <%= link_to goods_path, class: active.(goods_path) do %>
+            <i class="bi bi-box-seam" aria-hidden="true"></i> Items
+          <% end %>
+        </li>
+        <li>
+          <%= link_to new_good_path, class: active.(new_good_path) do %>
+            <i class="bi bi-plus-circle" aria-hidden="true"></i> Add
+          <% end %>
+        </li>
+        <li>
+          <%= link_to "/goods/qrcode", class: active.("/goods/qrcode") do %>
+            <i class="bi bi-qr-code" aria-hidden="true"></i> QR Codes
+          <% end %>
+        </li>
+        <li>
+          <%= link_to "/goods/scan", class: active.("/goods/scan") do %>
+            <i class="bi bi-qr-code-scan" aria-hidden="true"></i> Scan
+          <% end %>
+        </li>
+        <li>
+          <%= link_to scan_logs_path, class: active.(scan_logs_path) do %>
+            <i class="bi bi-clock-history" aria-hidden="true"></i> Scan Logs
+          <% end %>
+        </li>
+
+        <li class="app-nav-divider" role="separator"></li>
+
+        <li>
+          <%= link_to edit_user_registration_path, class: active.(edit_user_registration_path) do %>
+            <i class="bi bi-person-circle" aria-hidden="true"></i> Edit Profile
+          <% end %>
+        </li>
+
+        <% if current_user.admin? %>
+          <li>
+            <%= link_to admin_root_path do %>
+              <i class="bi bi-shield-lock" aria-hidden="true"></i> Admin
+            <% end %>
+          </li>
+        <% end %>
+
+        <li>
+          <%= button_to destroy_user_session_path, method: :delete do %>
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sign out
+          <% end %>
+        </li>
+      <% else %>
+        <li>
+          <%= link_to new_user_session_path, class: active.(new_user_session_path) do %>
+            <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Sign In
+          <% end %>
+        </li>
+        <li>
+          <%= link_to new_user_registration_path, class: active.(new_user_registration_path) do %>
+            <i class="bi bi-person-plus" aria-hidden="true"></i> Sign Up
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+</header>
+
+<% if user_signed_in? %>
+  <nav class="app-tabbar" aria-label="Quick navigation">
+    <%= link_to root_path, class: "app-tab #{active.(root_path)}" do %>
+      <i class="bi bi-house" aria-hidden="true"></i><span>Home</span>
+    <% end %>
+    <%= link_to goods_path, class: "app-tab #{active.(goods_path)}" do %>
+      <i class="bi bi-box-seam" aria-hidden="true"></i><span>Items</span>
+    <% end %>
+    <%= link_to "/goods/scan", class: "app-tab app-tab-scan #{active.('/goods/scan')}" do %>
+      <i class="bi bi-qr-code-scan" aria-hidden="true"></i><span>Scan</span>
+    <% end %>
+    <%= link_to new_good_path, class: "app-tab #{active.(new_good_path)}" do %>
+      <i class="bi bi-plus-circle" aria-hidden="true"></i><span>Add</span>
+    <% end %>
+    <%= link_to "/goods/qrcode", class: "app-tab #{active.('/goods/qrcode')}" do %>
+      <i class="bi bi-qr-code" aria-hidden="true"></i><span>QR</span>
+    <% end %>
+  </nav>
+<% end %>
+
+<script>
+  (function () {
+    // Bind once, even when Turbo re-runs this script on each page visit.
+    if (window.__appMenuBound) return;
+    window.__appMenuBound = true;
+
+    function setMenu(button, open) {
+      const menu = document.getElementById(button.getAttribute("aria-controls"));
+      if (!menu) return;
+      menu.classList.toggle("is-open", open);
+      button.setAttribute("aria-expanded", String(open));
+      button.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    }
+
+    document.addEventListener("click", function (event) {
+      const button = event.target.closest("[data-app-menu-toggle]");
+      if (!button) return;
+      setMenu(button, button.getAttribute("aria-expanded") !== "true");
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      const button = document.querySelector('[data-app-menu-toggle][aria-expanded="true"]');
+      if (button) {
+        setMenu(button, false);
+        button.focus();
+      }
+    });
+  })();
+</script>

@@ -1,0 +1,163 @@
+<% invalid  = ->(attr) { good.errors[attr].any? ? "is-invalid" : "" } %>
+<% feedback = ->(attr) { good.errors.full_messages_for(attr).first } %>
+
+<style>
+  .good-form-card {
+    max-width: 720px;
+    margin: 1.5rem auto;
+    background: #fff;
+    border-radius: 16px;
+    border-top: 6px solid #D4AF37;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .08);
+    padding: 1.5rem 1.25rem;
+  }
+  @media (min-width: 576px) { .good-form-card { padding: 2rem; } }
+
+  .good-form-card h2.section {
+    margin: 0 0 1rem;
+    color: #6c757d;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .good-form-card .section + .row,
+  .good-form-card .row + h2.section { margin-top: .25rem; }
+  .good-form-card .row + h2.section { margin-top: 1.5rem; }
+
+  .good-form-card .form-label { font-weight: 600; margin-bottom: .35rem; }
+  .good-form-card .form-control,
+  .good-form-card .input-group-text { min-height: 48px; border-radius: 10px; }
+  .good-form-card .input-group .form-control { border-radius: 0 10px 10px 0; }
+  .good-form-card .input-group-text { border-radius: 10px 0 0 10px; background: #fff8e1; }
+  .good-form-card .form-control:focus {
+    border-color: #D4AF37;
+    box-shadow: 0 0 0 .2rem rgba(212, 175, 55, .25);
+  }
+
+  .good-form-errors {
+    display: flex;
+    gap: .75rem;
+    background: #fdecea;
+    border: 1px solid #f5c2c0;
+    border-radius: 12px;
+    padding: .9rem 1rem;
+    margin-bottom: 1.5rem;
+    color: #8b1a1a;
+  }
+  .good-form-errors i { font-size: 1.3rem; }
+  .good-form-errors ul { margin: .25rem 0 0; padding-left: 1.1rem; }
+
+  .good-form-actions {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-end;
+    gap: .5rem;
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #f1f1f1;
+  }
+  .good-form-actions .btn { min-height: 48px; padding-left: 1.5rem; padding-right: 1.5rem; }
+  @media (max-width: 575.98px) { .good-form-actions .btn { width: 100%; } }
+
+  .good-form-card .btn-gold {
+    background: #D4AF37;
+    border-color: #D4AF37;
+    color: #1a1a1a;
+    font-weight: 600;
+  }
+  .good-form-card .btn-gold:hover,
+  .good-form-card .btn-gold:focus {
+    background: #b8962e;
+    border-color: #b8962e;
+    color: #1a1a1a;
+  }
+</style>
+
+<div class="good-form-card">
+  <%= form_with(model: good) do |form| %>
+    <% if good.errors.any? %>
+      <div class="good-form-errors" role="alert">
+        <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+        <div>
+          <strong>
+            Please fix <%= pluralize(good.errors.count, "problem") %> before saving:
+          </strong>
+          <ul>
+            <% good.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+
+    <h2 class="section">Item details</h2>
+    <div class="row g-3">
+      <div class="col-12">
+        <%= form.label :brand, class: "form-label" %>
+        <%= form.text_field :brand,
+              class: "form-control #{invalid.(:brand)}",
+              placeholder: "e.g. Nike Air Max",
+              required: true, autofocus: good.new_record? %>
+        <div class="invalid-feedback"><%= feedback.(:brand) %></div>
+      </div>
+
+      <div class="col-sm-6">
+        <%= form.label :colour, class: "form-label" %>
+        <%= form.text_field :colour,
+              class: "form-control #{invalid.(:colour)}",
+              placeholder: "e.g. Black" %>
+        <div class="invalid-feedback"><%= feedback.(:colour) %></div>
+      </div>
+
+      <div class="col-sm-6">
+        <%= form.label :size, class: "form-label" %>
+        <%= form.text_field :size,
+              class: "form-control #{invalid.(:size)}",
+              placeholder: "e.g. 42 or XL" %>
+        <div class="invalid-feedback"><%= feedback.(:size) %></div>
+      </div>
+
+      <div class="col-12">
+        <%= form.label :code, "Product code", class: "form-label" %>
+        <%= form.text_field :code,
+              class: "form-control #{invalid.(:code)}",
+              placeholder: "e.g. 00123",
+              autocapitalize: "characters", autocomplete: "off", spellcheck: false %>
+        <div class="invalid-feedback"><%= feedback.(:code) %></div>
+      </div>
+    </div>
+
+    <h2 class="section">Price &amp; stock</h2>
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <%= form.label :price, class: "form-label" %>
+        <div class="input-group has-validation">
+          <span class="input-group-text">₦</span>
+          <%= form.number_field :price,
+                class: "form-control #{invalid.(:price)}",
+                placeholder: "0.00", step: "0.01", min: 0,
+                inputmode: "decimal" %>
+          <div class="invalid-feedback"><%= feedback.(:price) %></div>
+        </div>
+      </div>
+
+      <div class="col-sm-6">
+        <%= form.label :quantity, "Quantity in stock", class: "form-label" %>
+        <%= form.number_field :quantity,
+              class: "form-control #{invalid.(:quantity)}",
+              placeholder: "0", step: 1, min: 0,
+              inputmode: "numeric" %>
+        <div class="invalid-feedback"><%= feedback.(:quantity) %></div>
+      </div>
+    </div>
+
+    <div class="good-form-actions">
+      <%= link_to "Cancel", (good.persisted? ? good : goods_path),
+            class: "btn btn-outline-secondary" %>
+      <%= form.submit (good.new_record? ? "Add item" : "Save changes"),
+            class: "btn btn-gold" %>
+    </div>
+  <% end %>
+</div>

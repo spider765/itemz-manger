@@ -1,0 +1,11 @@
+<div class="container" style="max-width: 720px;">
+  <div class="mt-4">
+    <%= link_to @good, class: "text-decoration-none text-muted small" do %>
+      <i class="bi bi-arrow-left" aria-hidden="true"></i> Back to <%= @good.brand %>
+    <% end %>
+    <h1 class="fw-bold mt-2 mb-1">Edit item</h1>
+    <p class="text-muted mb-0">Update the details for <strong><%= @good.brand %></strong>.</p>
+  </div>
+
+  <%= render "form", good: @good %>
+</div>

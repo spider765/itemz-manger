@@ -1,0 +1,271 @@
+<% scans       = @scans.to_a %>
+<% today       = Time.zone.today %>
+<% today_count = scans.count { |s| s.scanned_at&.to_date == today } %>
+<% top_item    = scans.group_by(&:good).max_by { |_, list| list.size } %>
+<% by_day      = scans.group_by { |s| s.scanned_at&.to_date } %>
+<% day_label = ->(date) {
+     if date.nil?            then "Unknown date"
+     elsif date == today     then "Today"
+     elsif date == today - 1 then "Yesterday"
+     else date.strftime("%A, %d %b %Y")
+     end
+   } %>
+
+<style>
+  .logs-page { --gold: #D4AF37; --gold-dark: #b8962e; max-width: 760px; }
+
+  .logs-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+  }
+  .logs-top h1 { font-weight: 700; margin: 0; }
+
+  .logs-page .btn-gold {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1a1a1a;
+    font-weight: 600;
+  }
+  .logs-page .btn-gold:hover,
+  .logs-page .btn-gold:focus {
+    background: var(--gold-dark);
+    border-color: var(--gold-dark);
+    color: #1a1a1a;
+  }
+
+  /* Summary */
+  .logs-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .75rem;
+    margin-bottom: 1rem;
+  }
+  .logs-stat {
+    background: #fff;
+    border-radius: 12px;
+    border-top: 4px solid var(--gold);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .06);
+    padding: .75rem .5rem;
+    text-align: center;
+    min-width: 0;
+  }
+  .logs-stat strong {
+    display: block;
+    font-size: 1.4rem;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .logs-stat strong.is-text { font-size: 1rem; padding-top: .3rem; }
+  .logs-stat span { color: #6c757d; font-size: .8rem; }
+
+  /* Filter */
+  .logs-filter { position: relative; margin-bottom: 1.25rem; }
+  .logs-filter i {
+    position: absolute;
+    top: 50%;
+    left: .9rem;
+    transform: translateY(-50%);
+    color: #999;
+  }
+  .logs-filter input { padding-left: 2.5rem; border-radius: 10px; min-height: 44px; }
+
+  /* Day groups */
+  .logs-day { margin-bottom: 1.25rem; }
+  .logs-day-title {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .5rem;
+    color: #6c757d;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .logs-day-title .count {
+    background: #f1f1f1;
+    border-radius: 999px;
+    padding: .05rem .5rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .logs-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .05);
+    overflow: hidden;
+  }
+
+  .log-entry {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid #f1f1f1;
+  }
+  .log-entry:last-child { border-bottom: none; }
+
+  .log-icon {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fff8e1;
+    color: #8a6d1d;
+    font-size: 1.1rem;
+  }
+
+  .log-body { flex: 1; min-width: 0; }
+  .log-brand {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .log-brand a { color: #1a1a1a; text-decoration: none; }
+  .log-brand a:hover { text-decoration: underline; }
+  .log-meta { color: #c62828; font-size: .82rem; }
+
+  .log-time {
+    flex-shrink: 0;
+    color: #6c757d;
+    font-size: .85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Empty states */
+  .logs-empty {
+    background: #fff;
+    border: 2px dashed #e0d39a;
+    border-radius: 14px;
+    padding: 2.5rem 1rem;
+    text-align: center;
+  }
+  .logs-empty i { font-size: 2.5rem; color: var(--gold); }
+  .logs-empty p { color: #6c757d; margin: .5rem 0 1rem; }
+</style>
+
+<div class="logs-page container my-4">
+  <div class="logs-top">
+    <h1>Scan Logs</h1>
+    <%= link_to "/goods/scan", class: "btn btn-gold" do %>
+      <i class="bi bi-qr-code-scan" aria-hidden="true"></i> Open scanner
+    <% end %>
+  </div>
+
+  <% if scans.empty? %>
+    <div class="logs-empty">
+      <i class="bi bi-clock-history" aria-hidden="true"></i>
+      <h2 class="h5 mt-2">No scans yet</h2>
+      <p>Every time you scan an item, it will show up here.</p>
+      <%= link_to "Scan your first item", "/goods/scan", class: "btn btn-gold" %>
+    </div>
+  <% else %>
+    <div class="logs-stats">
+      <div class="logs-stat">
+        <strong><%= today_count %></strong>
+        <span>Today</span>
+      </div>
+      <div class="logs-stat">
+        <strong><%= scans.size %></strong>
+        <span><%= scans.size >= 200 ? "Latest scans" : "Total scans" %></span>
+      </div>
+      <div class="logs-stat">
+        <strong class="is-text" title="<%= top_item&.first&.brand %>">
+          <%= top_item&.first&.brand || "—" %>
+        </strong>
+        <span>Most scanned</span>
+      </div>
+    </div>
+
+    <div class="logs-filter">
+      <i class="bi bi-funnel" aria-hidden="true"></i>
+      <input type="search" id="logs-filter" class="form-control"
+             placeholder="Filter by item…" aria-label="Filter scans by item">
+    </div>
+
+    <div id="logs-groups">
+      <% by_day.each do |date, day_scans| %>
+        <section class="logs-day">
+          <h2 class="logs-day-title">
+            <%= day_label.(date) %>
+            <span class="count"><%= day_scans.size %></span>
+          </h2>
+
+          <ul class="logs-list">
+            <% day_scans.each do |scan| %>
+              <% brand = scan.good&.brand || "(deleted item)" %>
+              <li class="log-entry" data-search="<%= brand.downcase %>">
+                <div class="log-icon" aria-hidden="true">
+                  <i class="bi bi-upc-scan"></i>
+                </div>
+                <div class="log-body">
+                  <div class="log-brand">
+                    <% if scan.good %>
+                      <%= link_to brand, scan.good %>
+                    <% else %>
+                      <%= brand %>
+                    <% end %>
+                  </div>
+                  <div class="log-meta">1 unit removed</div>
+                </div>
+                <% if scan.scanned_at %>
+                  <time class="log-time" datetime="<%= scan.scanned_at.iso8601 %>">
+                    <%= scan.scanned_at.strftime("%H:%M") %>
+                  </time>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+
+    <div class="logs-empty" id="logs-no-match" hidden>
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <p class="mb-0">No scans match your filter.</p>
+    </div>
+  <% end %>
+</div>
+
+<script>
+  (function () {
+    const input = document.getElementById("logs-filter");
+    if (!input) return;
+
+    const days    = Array.from(document.querySelectorAll("#logs-groups .logs-day"));
+    const noMatch = document.getElementById("logs-no-match");
+
+    input.addEventListener("input", function () {
+      const term = input.value.trim().toLowerCase();
+      let anyVisible = false;
+
+      days.forEach(function (day) {
+        let dayVisible = 0;
+        day.querySelectorAll(".log-entry").forEach(function (entry) {
+          const match = !term || entry.dataset.search.includes(term);
+          entry.hidden = !match;
+          if (match) dayVisible += 1;
+        });
+        day.hidden = dayVisible === 0;
+        if (dayVisible > 0) anyVisible = true;
+      });
+
+      noMatch.hidden = anyVisible;
+    });
+  })();
+</script>

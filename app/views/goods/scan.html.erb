@@ -1,0 +1,351 @@
+<style>
+  .scan-page {
+    --gold: #D4AF37;
+    --gold-dark: #b8962e;
+    max-width: 560px;
+  }
+
+  .scan-header { text-align: center; margin-bottom: 1.25rem; }
+  .scan-header h1 { font-weight: 700; margin-bottom: .25rem; }
+  .scan-header p { color: #6c757d; margin-bottom: .75rem; }
+
+  .scan-counter {
+    display: inline-block;
+    background: #fff8e1;
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+    padding: .25rem .9rem;
+    font-size: .9rem;
+  }
+
+  .scan-card {
+    background: #fff;
+    border-radius: 16px;
+    border-top: 6px solid var(--gold);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .08);
+    padding: 1rem;
+  }
+
+  /* Restyle the html5-qrcode library's built-in UI */
+  #reader { border: none !important; }
+  #reader img[alt="Info icon"] { display: none; }
+  #reader video { border-radius: 12px; }
+  #reader__dashboard_section_csr { text-align: center; }
+
+  #reader button {
+    background: var(--gold);
+    border: none;
+    border-radius: 8px;
+    color: #1a1a1a;
+    font-weight: 600;
+    padding: .6rem 1.2rem;
+    margin: .35rem;
+    cursor: pointer;
+  }
+  #reader button:hover,
+  #reader button:focus { background: var(--gold-dark); }
+
+  #reader select {
+    max-width: 100%;
+    padding: .45rem .6rem;
+    margin: .35rem 0;
+    border: 1px solid #ced4da;
+    border-radius: 8px;
+  }
+
+  #reader a { color: #8a6d1d; font-weight: 500; }
+
+  /* Result card */
+  .scan-result-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding: 1rem 1.1rem;
+    border-radius: 14px;
+    animation: scan-pop .25s ease-out;
+  }
+  .scan-result-card.is-success { background: #e8f5e9; border: 1px solid #a5d6a7; }
+  .scan-result-card.is-error   { background: #fdecea; border: 1px solid #f5c2c0; }
+  .scan-result-card.is-warning { background: #fff8e1; border: 1px solid #ffe082; }
+
+  .scan-result-icon {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+  .is-success .scan-result-icon { background: #2e7d32; }
+  .is-error   .scan-result-icon { background: #c62828; }
+  .is-warning .scan-result-icon { background: #f9a825; }
+
+  .scan-result-body { flex: 1; min-width: 0; }
+  .scan-result-message { font-weight: 600; }
+  .scan-result-meta { color: #555; font-size: .9rem; overflow-wrap: anywhere; }
+
+  .scan-result-qty { text-align: center; }
+  .scan-result-qty span {
+    display: block;
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .scan-result-qty span.is-empty { color: #c62828; }
+  .scan-result-qty small { color: #666; }
+
+  @keyframes scan-pop {
+    from { transform: scale(.96); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scan-result-card { animation: none; }
+  }
+
+  .scan-page .btn-gold {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1a1a1a;
+    font-weight: 600;
+  }
+  .scan-page .btn-gold:hover,
+  .scan-page .btn-gold:focus {
+    background: var(--gold-dark);
+    border-color: var(--gold-dark);
+    color: #1a1a1a;
+  }
+
+  .manual-entry {
+    margin-top: 1.5rem;
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 12px;
+    padding: .75rem 1rem;
+  }
+  .manual-entry summary { cursor: pointer; font-weight: 600; color: #555; }
+  .manual-entry[open] summary { margin-bottom: .75rem; }
+</style>
+
+<div class="scan-page container my-4">
+  <div class="scan-header">
+    <h1>Scan Item</h1>
+    <p>Point the camera at an item's QR code. Each scan removes 1 unit from stock.</p>
+    <span class="scan-counter">Scanned this session: <strong id="scan-count">0</strong></span>
+  </div>
+
+  <div class="scan-card">
+    <div id="reader"></div>
+  </div>
+
+  <div id="scan-result" aria-live="polite"></div>
+
+  <button type="button" id="scan-next" class="btn btn-gold btn-lg w-100 mt-3" hidden>
+    Scan next item
+  </button>
+
+  <!-- Manual fallback for testing without a camera. Paste the same JSON a QR
+       code would encode, e.g. {"id":5,"name":"Nike Air Max"} -->
+  <details class="manual-entry">
+    <summary>Enter code manually</summary>
+    <label for="manual-qr-data" class="form-label small text-muted">Paste the QR code's data</label>
+    <div class="input-group">
+      <input type="text" id="manual-qr-data" class="form-control"
+             placeholder='{"id":5,"name":"Nike Air Max"}'>
+      <button type="button" id="manual-submit" class="btn btn-gold">Submit</button>
+    </div>
+  </details>
+
+  <div class="text-center mt-4">
+    <%= link_to "View scan logs", scan_logs_path, class: "btn btn-outline-dark" %>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const resultBox  = document.getElementById("scan-result");
+    const nextButton = document.getElementById("scan-next");
+    const countEl    = document.getElementById("scan-count");
+    if (!resultBox) return;
+
+    let isProcessing = false;
+    let scanner = null;
+    let scanCount = 0;
+
+    const ICONS = { success: "✓", error: "✕", warning: "!" };
+
+    // Built with textContent so brand names can't inject HTML.
+    // kind: "success" | "error" | "warning"
+    function renderResult(payload, kind) {
+      resultBox.replaceChildren();
+
+      const card = document.createElement("div");
+      card.className = "scan-result-card is-" + kind;
+      card.setAttribute("role", kind === "success" ? "status" : "alert");
+
+      const icon = document.createElement("div");
+      icon.className = "scan-result-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = ICONS[kind];
+      card.appendChild(icon);
+
+      const body = document.createElement("div");
+      body.className = "scan-result-body";
+
+      const msg = document.createElement("div");
+      msg.className = "scan-result-message";
+      msg.textContent = payload.message || payload.error || "Unexpected response from server.";
+      body.appendChild(msg);
+
+      if (payload.good && payload.good.brand) {
+        const meta = document.createElement("div");
+        meta.className = "scan-result-meta";
+        meta.textContent = payload.good.brand;
+        body.appendChild(meta);
+      }
+      card.appendChild(body);
+
+      if (payload.good && payload.good.quantity !== undefined) {
+        const qty = document.createElement("div");
+        qty.className = "scan-result-qty";
+
+        const num = document.createElement("span");
+        num.textContent = payload.good.quantity;
+        if (Number(payload.good.quantity) <= 0) num.classList.add("is-empty");
+
+        const label = document.createElement("small");
+        label.textContent = "left";
+
+        qty.append(num, label);
+        card.appendChild(qty);
+      }
+
+      resultBox.appendChild(card);
+    }
+
+    function csrfToken() {
+      const meta = document.querySelector('meta[name="csrf-token"]');
+      return meta ? meta.content : "";
+    }
+
+    function pauseScanner() {
+      try { if (scanner) scanner.pause(true); } catch (_) { /* not in camera mode */ }
+    }
+
+    function resumeScanner() {
+      try { if (scanner) scanner.resume(); } catch (_) { /* not paused */ }
+    }
+
+    async function submitQrData(qrDataString) {
+      if (isProcessing) return;
+      isProcessing = true;
+      pauseScanner(); // stop reading so one code = one scan
+
+      try {
+        const response = await fetch("/goods/process_qr", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "X-CSRF-Token": csrfToken()
+          },
+          body: JSON.stringify({ qr_data: qrDataString })
+        });
+
+        const type = response.headers.get("content-type") || "";
+        const data = type.includes("application/json") ? await response.json() : null;
+
+        if (response.status === 401) {
+          renderResult({ error: "You're not signed in on this device. Please log in and try again." }, "error");
+        } else if (!data) {
+          renderResult({ error: "Server error (" + response.status + ")." }, "error");
+        } else if (response.ok) {
+          renderResult(data, "success");
+          scanCount += 1;
+          countEl.textContent = scanCount;
+          if (navigator.vibrate) navigator.vibrate(120);
+        } else {
+          renderResult(data, "error");
+        }
+      } catch (err) {
+        renderResult({ error: "Something went wrong contacting the server." }, "error");
+      } finally {
+        nextButton.hidden = false;
+        nextButton.focus();
+      }
+    }
+
+    nextButton.addEventListener("click", function () {
+      nextButton.hidden = true;
+      resultBox.replaceChildren();
+      isProcessing = false;
+      resumeScanner();
+    });
+
+    // --- Camera / image-file scanner ---
+    function startScanner() {
+      if (!document.getElementById("reader")) return;
+
+      if (!window.isSecureContext) {
+        renderResult({
+          error: "The live camera only works over HTTPS. You can still tap " +
+                 "\"Scan an Image File\" and take a photo of the QR code."
+        }, "warning");
+      }
+
+      scanner = new Html5QrcodeScanner(
+        "reader",
+        {
+          fps: 10,
+          qrbox: 250,
+          rememberLastUsedCamera: true,
+          supportedScanTypes: [
+            Html5QrcodeScanType.SCAN_TYPE_CAMERA,
+            Html5QrcodeScanType.SCAN_TYPE_FILE
+          ]
+        },
+        /* verbose= */ false
+      );
+
+      scanner.render(
+        function onScanSuccess(decodedText) {
+          submitQrData(decodedText);
+        },
+        function onScanFailure() {
+          // Fires constantly while no code is in frame. Not an error.
+        }
+      );
+
+      // With Turbo, release the camera when leaving the page.
+      document.addEventListener("turbo:before-cache", function () {
+        if (scanner) scanner.clear().catch(function () {});
+      }, { once: true });
+    }
+
+    if (window.Html5QrcodeScanner) {
+      // Library already loaded (e.g. returning to this page via Turbo).
+      startScanner();
+    } else {
+      const lib = document.createElement("script");
+      lib.src = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
+      lib.onload = startScanner;
+      lib.onerror = function () {
+        renderResult({
+          error: "Camera scanner library did not load. You can still enter a code manually below."
+        }, "error");
+      };
+      document.head.appendChild(lib);
+    }
+
+    // --- Manual entry fallback ---
+    document.getElementById("manual-submit").addEventListener("click", function () {
+      const value = document.getElementById("manual-qr-data").value.trim();
+      if (value) submitQrData(value);
+    });
+  })();
+</script>

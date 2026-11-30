@@ -1,0 +1,330 @@
+<style>
+  .qr-page { --gold: #D4AF37; --gold-dark: #b8962e; max-width: 1100px; }
+
+  .qr-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: 1rem;
+  }
+  .qr-top h1 { font-weight: 700; margin: 0; }
+  .qr-top p { color: #6c757d; margin: .25rem 0 0; }
+
+  .qr-page .btn-gold {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1a1a1a;
+    font-weight: 600;
+  }
+  .qr-page .btn-gold:hover,
+  .qr-page .btn-gold:focus {
+    background: var(--gold-dark);
+    border-color: var(--gold-dark);
+    color: #1a1a1a;
+  }
+
+  .qr-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+  }
+  .qr-filter { position: relative; flex: 1 1 240px; }
+  .qr-filter i {
+    position: absolute;
+    top: 50%;
+    left: .9rem;
+    transform: translateY(-50%);
+    color: #999;
+  }
+  .qr-filter input { padding-left: 2.5rem; border-radius: 10px; min-height: 44px; }
+  .qr-toolbar .btn { min-height: 44px; }
+  .qr-selected-count { color: #6c757d; font-size: .9rem; margin-left: auto; }
+
+  .qr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 1rem;
+  }
+
+  .qr-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .05);
+    padding: 1rem;
+    text-align: center;
+  }
+  .qr-card.is-excluded { opacity: .45; }
+
+  .qr-select {
+    position: absolute;
+    top: .65rem;
+    left: .65rem;
+    width: 22px;
+    height: 22px;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+
+  .qr-stock {
+    position: absolute;
+    top: .65rem;
+    right: .65rem;
+    border-radius: 999px;
+    padding: .15rem .55rem;
+    font-size: .7rem;
+    font-weight: 600;
+  }
+  .qr-stock.is-low { background: #fff8e1; color: #8a6d1d; }
+  .qr-stock.is-out { background: #fdecea; color: #c62828; }
+
+  .qr-image {
+    width: 160px;
+    height: 160px;
+    margin: 1.25rem 0 .75rem;
+    border: 2px dashed #e0d39a;
+    border-radius: 10px;
+    padding: 6px;
+    background: #fff;
+  }
+  .qr-image img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+  .qr-brand { font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
+  .qr-meta { color: #6c757d; font-size: .85rem; }
+  .qr-price { font-weight: 600; margin-top: .15rem; }
+
+  .qr-card-actions {
+    width: 100%;
+    margin-top: .9rem;
+    padding-top: .9rem;
+    border-top: 1px solid #f1f1f1;
+  }
+
+  .qr-stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+  }
+  .qr-stepper form { margin: 0; }
+  .qr-stepper .btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+  .qr-stepper .qty { min-width: 3rem; }
+  .qr-stepper .qty strong { display: block; font-size: 1.3rem; line-height: 1; }
+  .qr-stepper .qty small { color: #6c757d; font-size: .72rem; }
+
+  .qr-open { display: inline-block; margin-top: .6rem; font-size: .85rem; color: #8a6d1d; }
+
+  .qr-empty {
+    background: #fff;
+    border: 2px dashed #e0d39a;
+    border-radius: 14px;
+    padding: 2.5rem 1rem;
+    text-align: center;
+  }
+  .qr-empty i { font-size: 2.5rem; color: var(--gold); }
+  .qr-empty p { color: #6c757d; margin: .5rem 0 1rem; }
+
+  /* ---------- Printing: only the selected labels ---------- */
+  @media print {
+    @page { margin: 10mm; }
+
+    .app-header, .app-tabbar, nav.navbar,
+    .qr-top, .qr-toolbar, .qr-card-actions,
+    .qr-select, .qr-stock, .qr-empty,
+    .alert, .flash, footer { display: none !important; }
+
+    body { padding: 0 !important; background: #fff !important; }
+    .qr-page { max-width: none; margin: 0 !important; padding: 0 !important; }
+
+    .qr-grid { grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+    .qr-card {
+      break-inside: avoid;
+      box-shadow: none;
+      border: 1px dashed #999;
+      border-radius: 4mm;
+      padding: 4mm;
+      opacity: 1 !important;
+    }
+    .qr-card.is-excluded, .qr-card[hidden] { display: none !important; }
+    .qr-image { width: 40mm; height: 40mm; margin: 0 0 2mm; border: none; padding: 0; }
+  }
+</style>
+
+<div class="qr-page container my-4">
+  <div class="qr-top">
+    <div>
+      <h1>QR Codes</h1>
+      <p>Print labels and stick them on your items, then scan them from your phone.</p>
+    </div>
+    <%= link_to "/goods/scan", class: "btn btn-outline-dark" do %>
+      <i class="bi bi-qr-code-scan" aria-hidden="true"></i> Open scanner
+    <% end %>
+  </div>
+
+  <% if @goods.empty? %>
+    <div class="qr-empty">
+      <i class="bi bi-qr-code" aria-hidden="true"></i>
+      <h2 class="h5 mt-2">No items yet</h2>
+      <p>Add an item and its QR code will appear here, ready to print.</p>
+      <%= link_to "Add your first item", new_good_path, class: "btn btn-gold" %>
+    </div>
+  <% else %>
+    <div class="qr-toolbar">
+      <div class="qr-filter">
+        <i class="bi bi-funnel" aria-hidden="true"></i>
+        <input type="search" id="qr-filter" class="form-control"
+               placeholder="Filter by brand or code…" aria-label="Filter labels">
+      </div>
+      <button type="button" class="btn btn-outline-secondary" id="qr-select-all">Select all</button>
+      <button type="button" class="btn btn-outline-secondary" id="qr-select-none">Clear</button>
+      <button type="button" class="btn btn-gold" id="qr-print">
+        <i class="bi bi-printer" aria-hidden="true"></i> Print labels
+      </button>
+      <span class="qr-selected-count" id="qr-selected-count" aria-live="polite"></span>
+    </div>
+
+    <div class="qr-grid" id="qr-grid">
+      <% @goods.each do |good| %>
+        <% qty = good.quantity.to_i %>
+        <div class="qr-card"
+             data-search="<%= [good.brand, good.code].compact.join(' ').downcase %>">
+          <input type="checkbox" class="qr-select" checked
+                 aria-label="Include <%= good.brand %> when printing">
+
+          <% if qty <= 0 %>
+            <span class="qr-stock is-out">Out of stock</span>
+          <% elsif qty <= 5 %>
+            <span class="qr-stock is-low">Low stock</span>
+          <% end %>
+
+          <div class="qr-image">
+            <%= image_tag generate_qr_good_path(good),
+                  alt: "QR code for #{good.brand}",
+                  width: 160, height: 160, loading: "lazy" %>
+          </div>
+
+          <div class="qr-brand"><%= good.brand %></div>
+          <% if good.code.present? %>
+            <div class="qr-meta">Code: <%= good.code %></div>
+          <% end %>
+          <div class="qr-price">
+            <%= number_with_precision(good.price, precision: 2, delimiter: ",") %>
+          </div>
+
+          <div class="qr-card-actions">
+            <div class="qr-stepper">
+              <%= button_to "−", update_quantity_goods_path,
+                    params: { id: good.id, action_type: "remove", amount: 1 },
+                    method: :post, class: "btn btn-outline-secondary",
+                    disabled: qty <= 0,
+                    aria: { label: "Remove 1 #{good.brand}" } %>
+              <div class="qty">
+                <strong><%= good.quantity %></strong>
+                <small>in stock</small>
+              </div>
+              <%= button_to "+", update_quantity_goods_path,
+                    params: { id: good.id, action_type: "add", amount: 1 },
+                    method: :post, class: "btn btn-gold",
+                    aria: { label: "Add 1 #{good.brand}" } %>
+            </div>
+
+            <%= link_to generate_qr_good_path(good), class: "qr-open",
+                  target: "_blank", rel: "noopener", data: { turbo: false } do %>
+              <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open full size
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<script>
+  (function () {
+    const grid = document.getElementById("qr-grid");
+    if (!grid) return;
+
+    const cards     = Array.from(grid.querySelectorAll(".qr-card"));
+    const filter    = document.getElementById("qr-filter");
+    const countEl   = document.getElementById("qr-selected-count");
+    const printBtn  = document.getElementById("qr-print");
+
+    function updateCount() {
+      const selected = cards.filter(function (c) {
+        return !c.hidden && c.querySelector(".qr-select").checked;
+      }).length;
+      countEl.textContent = selected + " selected";
+      printBtn.disabled = selected === 0;
+    }
+
+    cards.forEach(function (card) {
+      const box = card.querySelector(".qr-select");
+      box.addEventListener("change", function () {
+        card.classList.toggle("is-excluded", !box.checked);
+        updateCount();
+      });
+    });
+
+    function setAll(checked) {
+      cards.forEach(function (card) {
+        if (card.hidden) return;
+        card.querySelector(".qr-select").checked = checked;
+        card.classList.toggle("is-excluded", !checked);
+      });
+      updateCount();
+    }
+
+    document.getElementById("qr-select-all").addEventListener("click", function () { setAll(true); });
+    document.getElementById("qr-select-none").addEventListener("click", function () { setAll(false); });
+
+    filter.addEventListener("input", function () {
+      const term = filter.value.trim().toLowerCase();
+      cards.forEach(function (card) {
+        card.hidden = term !== "" && !card.dataset.search.includes(term);
+      });
+      updateCount();
+    });
+
+    // Load every QR image (some are lazy-loaded) before opening the print dialog,
+    // so no label prints blank.
+    printBtn.addEventListener("click", function () {
+      const images = cards
+        .filter(function (c) { return !c.hidden && !c.classList.contains("is-excluded"); })
+        .map(function (c) { return c.querySelector("img"); });
+
+      printBtn.disabled = true;
+      const original = printBtn.innerHTML;
+      printBtn.textContent = "Preparing…";
+
+      Promise.all(images.map(function (img) {
+        img.loading = "eager";
+        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+        return new Promise(function (resolve) {
+          img.addEventListener("load", resolve, { once: true });
+          img.addEventListener("error", resolve, { once: true });
+        });
+      })).then(function () {
+        printBtn.innerHTML = original;
+        updateCount();
+        window.print();
+      });
+    });
+
+    updateCount();
+  })();
+</script>

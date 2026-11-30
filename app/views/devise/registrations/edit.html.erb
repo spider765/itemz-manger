@@ -1,0 +1,225 @@
+<style>
+  .profile-page { --gold: #D4AF37; --gold-dark: #b8962e; max-width: 640px; }
+
+  .profile-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .profile-avatar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: #1a1a1a;
+    font-size: 1.6rem;
+    font-weight: 700;
+  }
+  .profile-head h1 { font-weight: 700; margin: 0; font-size: 1.6rem; }
+  .profile-head p { color: #6c757d; margin: 0; overflow-wrap: anywhere; }
+
+  .profile-card {
+    background: #fff;
+    border-radius: 16px;
+    border-top: 6px solid var(--gold);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .08);
+    padding: 1.5rem 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  @media (min-width: 576px) { .profile-card { padding: 2rem; } }
+
+  .profile-card h2 {
+    margin: 0 0 1rem;
+    color: #6c757d;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+  .profile-card h2:not(:first-child) {
+    margin-top: 1.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #f1f1f1;
+  }
+
+  .profile-card .form-label { font-weight: 600; margin-bottom: .35rem; }
+  .profile-card .form-text { margin-top: .35rem; }
+  .profile-card .form-control { min-height: 48px; border-radius: 10px; }
+  .profile-card .form-control:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 .2rem rgba(212, 175, 55, .25);
+  }
+
+  /* Password field with show/hide button */
+  .pw-wrap { position: relative; }
+  .pw-wrap .form-control { padding-right: 3.25rem; }
+  .pw-toggle {
+    position: absolute;
+    top: 50%;
+    right: .4rem;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #6c757d;
+    font-size: 1.15rem;
+  }
+  .pw-toggle:hover, .pw-toggle:focus { background: #f5f5f5; color: #1a1a1a; }
+
+  .profile-pending {
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 10px;
+    padding: .6rem .85rem;
+    margin-top: .6rem;
+    font-size: .9rem;
+  }
+
+  .profile-actions {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-end;
+    gap: .5rem;
+    margin-top: 1.75rem;
+  }
+  .profile-actions .btn { min-height: 48px; padding-left: 1.5rem; padding-right: 1.5rem; }
+  @media (max-width: 575.98px) { .profile-actions .btn { width: 100%; } }
+
+  .profile-page .btn-gold {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #1a1a1a;
+    font-weight: 600;
+  }
+  .profile-page .btn-gold:hover,
+  .profile-page .btn-gold:focus {
+    background: var(--gold-dark);
+    border-color: var(--gold-dark);
+    color: #1a1a1a;
+  }
+
+  /* Danger zone */
+  .danger-card {
+    background: #fff;
+    border: 1px solid #f5c2c0;
+    border-radius: 16px;
+    padding: 1.25rem;
+  }
+  .danger-card h2 { color: #c62828; font-size: 1rem; font-weight: 700; margin: 0 0 .25rem; }
+  .danger-card p { color: #6c757d; margin: 0 0 1rem; font-size: .92rem; }
+  .danger-card form { margin: 0; }
+  .danger-card .btn { min-height: 44px; }
+  @media (max-width: 575.98px) { .danger-card .btn { width: 100%; } }
+</style>
+
+<div class="profile-page container my-4">
+  <div class="profile-head">
+    <div class="profile-avatar" aria-hidden="true">
+      <%= resource.email.to_s.first.to_s.upcase %>
+    </div>
+    <div>
+      <h1>Edit profile</h1>
+      <p><%= resource.email %></p>
+    </div>
+  </div>
+
+  <%= form_for(resource, as: resource_name, url: registration_path(resource_name),
+               html: { method: :put, class: "profile-card" }) do |f| %>
+    <%= render "devise/shared/error_messages", resource: resource %>
+
+    <h2>Account</h2>
+    <div>
+      <%= f.label :email, class: "form-label" %>
+      <%= f.email_field :email, autocomplete: "email", class: "form-control",
+            placeholder: "you@example.com" %>
+      <% if devise_mapping.confirmable? && resource.pending_reconfirmation? %>
+        <div class="profile-pending">
+          <i class="bi bi-envelope-exclamation" aria-hidden="true"></i>
+          Waiting for you to confirm <strong><%= resource.unconfirmed_email %></strong>. Check your inbox.
+        </div>
+      <% end %>
+    </div>
+
+    <h2>Change password</h2>
+    <p class="text-muted small mt-n2 mb-3">Leave both fields blank to keep your current password.</p>
+
+    <div class="mb-3">
+      <%= f.label :password, "New password", class: "form-label" %>
+      <div class="pw-wrap">
+        <%= f.password_field :password, autocomplete: "new-password",
+              class: "form-control", placeholder: "New password",
+              aria: { describedby: "pw-hint" } %>
+        <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password">
+          <i class="bi bi-eye" aria-hidden="true"></i>
+        </button>
+      </div>
+      <% if @minimum_password_length %>
+        <div class="form-text" id="pw-hint">At least <%= @minimum_password_length %> characters.</div>
+      <% end %>
+    </div>
+
+    <div>
+      <%= f.label :password_confirmation, "Confirm new password", class: "form-label" %>
+      <div class="pw-wrap">
+        <%= f.password_field :password_confirmation, autocomplete: "new-password",
+              class: "form-control", placeholder: "Type the new password again" %>
+        <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password">
+          <i class="bi bi-eye" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <h2>Confirm it's you</h2>
+    <div>
+      <%= f.label :current_password, "Current password", class: "form-label" %>
+      <div class="pw-wrap">
+        <%= f.password_field :current_password, autocomplete: "current-password",
+              class: "form-control", placeholder: "Your current password", required: true %>
+        <button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password">
+          <i class="bi bi-eye" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="form-text">Required to save any change, including your email.</div>
+    </div>
+
+    <div class="profile-actions">
+      <%= link_to "Cancel", root_path, class: "btn btn-outline-secondary" %>
+      <%= f.submit "Save changes", class: "btn btn-gold" %>
+    </div>
+  <% end %>
+
+  <div class="danger-card">
+    <h2><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Danger zone</h2>
+    <p>Deleting your account permanently removes it, along with your items and scan history. This can't be undone.</p>
+    <%= button_to "Delete my account", registration_path(resource_name),
+          method: :delete, class: "btn btn-outline-danger",
+          form: { data: { turbo_confirm: "Delete your account permanently? This can't be undone." } } %>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // Bind once, even when Turbo re-runs this script.
+    if (window.__pwToggleBound) return;
+    window.__pwToggleBound = true;
+
+    document.addEventListener("click", function (event) {
+      const button = event.target.closest("[data-pw-toggle]");
+      if (!button) return;
+
+      const input = button.parentElement.querySelector("input");
+      const show  = input.type === "password";
+
+      input.type = show ? "text" : "password";
+      button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      button.querySelector("i").className = show ? "bi bi-eye-slash" : "bi bi-eye";
+    });
+  })();
+</script>

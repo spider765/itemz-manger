@@ -1,0 +1,83 @@
+<% owner = user_signed_in? && @good.user_id == current_user.id %>
+<% stock_badge =
+     if @good.quantity.to_i <= 0
+       ["bg-danger", "Out of stock"]
+     elsif @good.quantity.to_i <= 5
+       ["bg-warning text-dark", "Low stock"]
+     else
+       ["bg-success", "In stock"]
+     end %>
+
+<div class="container my-4" style="max-width: 900px;">
+  <%= link_to "← Back to items", goods_path, class: "text-decoration-none text-muted small" %>
+
+  <div class="card item-card shadow-sm mt-2">
+    <div class="card-header item-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <h1 class="h3 mb-0"><%= @good.brand %></h1>
+      <span class="badge <%= stock_badge[0] %> fs-6"><%= stock_badge[1] %></span>
+    </div>
+
+    <div class="card-body">
+      <div class="row g-4">
+        <!-- Details -->
+        <div class="col-md-7">
+          <dl class="row item-details mb-0">
+            <dt class="col-5">Price</dt>
+            <dd class="col-7 fs-5 fw-semibold">
+              <%= number_with_precision(@good.price, precision: 2, delimiter: ",") %>
+            </dd>
+
+            <dt class="col-5">Quantity</dt>
+            <dd class="col-7 fs-5 fw-semibold"><%= @good.quantity %></dd>
+
+            <dt class="col-5">Colour</dt>
+            <dd class="col-7"><%= @good.colour.presence || "—" %></dd>
+
+            <dt class="col-5">Size</dt>
+            <dd class="col-7"><%= @good.size.presence || "—" %></dd>
+
+            <dt class="col-5">Code</dt>
+            <dd class="col-7"><code><%= @good.code.presence || "—" %></code></dd>
+          </dl>
+
+          <% if owner %>
+            <div class="d-flex gap-2 mt-4">
+              <%= button_to "+1", update_quantity_goods_path,
+                    params: { id: @good.id, action_type: "add", amount: 1 },
+                    class: "btn btn-outline-success", form_class: "d-inline" %>
+              <%= button_to "−1", update_quantity_goods_path,
+                    params: { id: @good.id, action_type: "remove", amount: 1 },
+                    class: "btn btn-outline-secondary", form_class: "d-inline",
+                    disabled: @good.quantity.to_i <= 0 %>
+            </div>
+          <% end %>
+        </div>
+
+        <!-- QR code (owner only: generate_qr is restricted to the owner) -->
+        <% if owner %>
+          <div class="col-md-5 text-center">
+            <div class="qr-box p-3">
+              <%= image_tag generate_qr_good_path(@good),
+                    alt: "QR code for #{@good.brand}",
+                    class: "img-fluid", style: "max-width: 200px;" %>
+              <div class="mt-2">
+                <%= link_to "Open / print QR", generate_qr_good_path(@good),
+                      target: "_blank", rel: "noopener",
+                      data: { turbo: false }, class: "small" %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <% if owner %>
+      <div class="card-footer bg-transparent d-flex flex-wrap gap-2 justify-content-end">
+        <%= link_to "Edit item", edit_good_path(@good), class: "btn btn-gold" %>
+        <%= button_to "Delete item", @good, method: :delete,
+              class: "btn btn-outline-danger", form_class: "d-inline",
+              form: { data: { turbo_confirm: "Delete #{@good.brand}? This can't be undone." } } %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -6,7 +6,13 @@ ruby "3.4.8"
 gem "rails"
 
 # The original asset pipeline for Rails [https://github.com/rails/sprockets-rails]
-gem "sprockets-rails"
+group :development, :test do
+  gem 'sqlite3'
+end
+
+group :production do
+  gem 'pg'
+end
 
 # Use sqlite3 as the database for Active Record
 gem "sqlite3", "~> 1.4"
@@ -52,7 +58,7 @@ gem 'administrate'
 
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ]
-gem 'pg'
+
 
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
